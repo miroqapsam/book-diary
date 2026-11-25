@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `index.html` — бет құрылымы: кіру беті және профиль беті
 - `style.css` — үш дизайн `html[data-theme]` арқылы ауысады (`library`, `magic`, `galaxy`); әрқайсысы CSS айнымалыларын береді. Соңында PDF резюме стилі (`.resume`, ені 700px — A4-ке сыю үшін)
-- `script.js` — барлық логика; деректер `localStorage`-те `kitap-jolu` кілтімен: `{ profiles: {кілт: профиль}, current, theme }`
+- `script.js` — барлық логика; деректер `localStorage`-те `kitap-jolu` кілтімен: `{ profiles: {кілт: профиль}, current, theme }`. Профильде жылдық мақсат `goals: {"2026": 12}` түрінде сақталады; жазылмаса 12 (`DEFAULT_YEAR_GOAL`)
 
 Ережелер: пікір кемі 40 сөз (`MIN_REVIEW_WORDS`), PDF кемі 5 кітаптан кейін (`MIN_BOOKS_FOR_PDF`). PDF-ті CDN-нен жүктелетін html2pdf.js жасайды, сондықтан интернет керек. Күндер `formatDate`-тегі қолмен жазылған ай аттарымен көрсетіледі.
 

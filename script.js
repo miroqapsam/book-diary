@@ -5,6 +5,8 @@ const STORAGE_KEY = "kitap-jolu";
 const MIN_REVIEW_WORDS = 40;
 const MIN_BOOKS_FOR_PDF = 5;
 const THEMES = ["library", "magic", "galaxy"];
+const DEFAULT_YEAR_GOAL = 12;
+const MAX_YEAR_GOAL = 365;
 
 const $ = (id) => document.getElementById(id);
 
@@ -98,9 +100,122 @@ function profileStats(profile) {
   return {
     count: books.length,
     avg,
-    thisYear: books.filter((b) => b.finished.startsWith(year)).length,
+    thisYear: booksInYear(profile, year),
     topAuthor,
   };
+}
+
+// ===== Жылдық оқу мақсаты =====
+
+// Кітап «бітірген күні» бойынша сол жылға есептеледі (1 қаңтар – 31 желтоқсан)
+function booksInYear(profile, year) {
+  return profile.books.filter((b) => b.finished.startsWith(String(year))).length;
+}
+
+// Әр жылдың өз мақсаты бар; жазылмаған болса — 12 кітап
+function goalFor(profile, year) {
+  const goal = profile.goals && profile.goals[String(year)];
+  return Number.isInteger(goal) && goal > 0 ? goal : DEFAULT_YEAR_GOAL;
+}
+
+function goalState(profile, today) {
+  const year = today.getFullYear();
+  const count = booksInYear(profile, year);
+  const goal = goalFor(profile, year);
+  const reached = count >= goal;
+
+  // Өткен жыл: кітап болған, бірақ мақсатқа жетпеген болса ғана көрсетеміз
+  const lastCount = booksInYear(profile, year - 1);
+  const lastGoal = goalFor(profile, year - 1);
+  const lastYear = lastCount > 0 && lastCount < lastGoal
+    ? { year: year - 1, count: lastCount, goal: lastGoal }
+    : null;
+
+  return {
+    year,
+    count,
+    goal,
+    reached,
+    pct: Math.round((count / goal) * 100),
+    progress: Math.min(count / goal, 1),
+    // 1 қарашадан бастап (қараша — 10-шы ай, санау 0-ден) жартысына жетпесе ескертеміз
+    warn: !reached && today.getMonth() >= 10 && count / goal < 0.5,
+    lastYear,
+  };
+}
+
+// Ракетаның суреті: от (.rocket-flame) бөлек топ, сондықтан оны жеке өшіруге болады
+const ROCKET_SVG = `
+<svg class="rocket" viewBox="0 0 40 64" focusable="false">
+  <g class="rocket-flame">
+    <path class="flame-outer" d="M12 45 Q20 70 28 45 Z"/>
+    <path class="flame-inner" d="M15.5 45 Q20 60 24.5 45 Z"/>
+  </g>
+  <path class="rocket-fin" d="M11 30 L2 46 L13 44 Z"/>
+  <path class="rocket-fin" d="M29 30 L38 46 L27 44 Z"/>
+  <path class="rocket-body" d="M20 2 C31 12 32 29 29 46 L11 46 C8 29 9 12 20 2 Z"/>
+  <circle class="rocket-window" cx="20" cy="22" r="5"/>
+</svg>`;
+
+function renderGoal(profile) {
+  const s = goalState(profile, new Date());
+
+  const sky = $("goal-sky");
+  sky.style.setProperty("--progress", s.progress);
+  sky.classList.toggle("launched", s.reached);
+  sky.setAttribute("aria-valuemax", s.goal);
+  sky.setAttribute("aria-valuenow", Math.min(s.count, s.goal));
+  sky.setAttribute("aria-valuetext", `${s.goal} кітаптың ${s.count}-і оқылды`);
+
+  $("goal-title").textContent = `${s.year} жылғы мақсат`;
+  $("goal-count").textContent = `${s.count} / ${s.goal} кітап`;
+  $("goal-pct").textContent = `· ${s.pct}%`;
+  $("goal-msg").textContent = s.reached
+    ? "🎉 Мақсатқа жеттіңіз! Ракета ұшып кетті."
+    : `Тағы ${s.goal - s.count} кітап оқысаңыз, ракета ұшып кетеді.`;
+  $("goal-msg").classList.toggle("done", s.reached);
+
+  $("goal-warn").hidden = !s.warn;
+  $("goal-warn").textContent = s.warn
+    ? `Жыл аяқталуына аз қалды, ал мақсаттың жартысы да орындалмады. Үлгеру үшін тағы ${s.goal - s.count} кітап оқу керек.`
+    : "";
+
+  $("goal-last").hidden = !s.lastYear;
+  $("goal-last-text").textContent = s.lastYear
+    ? `${s.lastYear.year} жылғы нәтиже: ${s.lastYear.count} / ${s.lastYear.goal} кітап. Мақсатқа жетпей, ракетаның оты сөнді. Кітаптарыңыз профильде сақтаулы.`
+    : "";
+
+  $("goal-edit-btn").hidden = false;
+  $("goal-form").hidden = true;
+  $("goal-error").hidden = true;
+}
+
+function saveGoal(e) {
+  e.preventDefault();
+  const profile = currentProfile();
+  if (!profile) return;
+
+  const input = $("goal-input");
+  const value = Number(input.value);
+  if (!Number.isInteger(value) || value < 1 || value > MAX_YEAR_GOAL) {
+    $("goal-error").textContent = `1-ден ${MAX_YEAR_GOAL}-ке дейінгі бүтін сан жазыңыз.`;
+    $("goal-error").hidden = false;
+    input.classList.add("invalid");
+    input.focus();
+    return;
+  }
+
+  // Тек мақсат өзгереді — кітаптарға тиіспейміз
+  const year = String(new Date().getFullYear());
+  const previous = profile.goals;
+  profile.goals = { ...(previous || {}), [year]: value };
+  if (!saveState()) {
+    profile.goals = previous;
+    return;
+  }
+  input.classList.remove("invalid");
+  renderGoal(profile);
+  showToast(`Жаңа мақсат: жылына ${value} кітап.`);
 }
 
 let toastTimer;
@@ -198,6 +313,8 @@ function renderProfile(profile) {
   $("stat-books").textContent = stats.count;
   $("stat-rating").textContent = stats.avg;
   $("stat-year").textContent = stats.thisYear;
+
+  renderGoal(profile);
 
   // PDF батырмасы тек 5 кітаптан кейін ашылады
   const missing = MIN_BOOKS_FOR_PDF - stats.count;
@@ -455,6 +572,22 @@ document.querySelectorAll("#star-input button").forEach((btn) => {
     paintStars(selectedRating);
   });
 });
+
+$("goal-edit-btn").addEventListener("click", () => {
+  const profile = currentProfile();
+  $("goal-input").value = goalFor(profile, new Date().getFullYear());
+  $("goal-form").hidden = false;
+  $("goal-edit-btn").hidden = true;
+  $("goal-input").focus();
+});
+$("goal-cancel").addEventListener("click", () => {
+  $("goal-input").classList.remove("invalid");
+  renderGoal(currentProfile());
+});
+$("goal-form").addEventListener("submit", saveGoal);
+
+// Ракета суретін екі орынға (негізгі және өткен жыл) саламыз
+document.querySelectorAll("[data-rocket]").forEach((box) => { box.innerHTML = ROCKET_SVG; });
 
 $("book-review").addEventListener("input", updateWordCounter);
 $("book-form").addEventListener("submit", handleBookSubmit);

@@ -82,6 +82,40 @@
             <div><dt>Осы жылы</dt><dd id="stat-year">0</dd></div>
           </dl>
 
+          <!-- Жылдық оқу мақсаты: прогресс ракетаның ұшуы ретінде көрсетіледі -->
+          <section class="goal" id="goal-block" aria-labelledby="goal-title">
+            <div class="goal-main">
+              <div class="goal-sky" id="goal-sky" role="progressbar" aria-valuemin="0" aria-labelledby="goal-title">
+                <span class="goal-spark" aria-hidden="true">✦</span>
+                <span class="goal-spark" aria-hidden="true">✦</span>
+                <span class="goal-spark" aria-hidden="true">✦</span>
+                <span class="goal-spark" aria-hidden="true">✦</span>
+                <div class="goal-rocket" data-rocket aria-hidden="true"></div>
+                <span class="goal-ground" aria-hidden="true"></span>
+              </div>
+              <div class="goal-info">
+                <h2 class="goal-title" id="goal-title"></h2>
+                <p class="goal-count"><b id="goal-count"></b> <span class="muted" id="goal-pct"></span></p>
+                <p class="goal-msg" id="goal-msg"></p>
+                <button type="button" class="link-btn" id="goal-edit-btn">Мақсатты өзгерту</button>
+                <form id="goal-form" class="goal-form" novalidate hidden>
+                  <label for="goal-input">Жылына неше кітап?</label>
+                  <input type="number" id="goal-input" min="1" max="365" step="1" inputmode="numeric">
+                  <p class="field-error" id="goal-error" hidden></p>
+                  <div class="row">
+                    <button type="submit" class="btn btn-primary btn-sm">Сақтау</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="goal-cancel">Болдырмау</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <p class="goal-warn" id="goal-warn" role="status" hidden></p>
+            <div class="goal-last" id="goal-last" hidden>
+              <div class="goal-last-rocket out" data-rocket aria-hidden="true"></div>
+              <p id="goal-last-text"></p>
+            </div>
+          </section>
+
           <button type="button" class="btn btn-primary btn-block" id="pdf-btn">Резюмені PDF қылып жүктеу</button>
           <p class="field-hint" id="pdf-hint"></p>
         </aside>
