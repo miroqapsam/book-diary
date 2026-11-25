@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="kk" data-theme="library">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кітап жолы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=PT+Serif:wght@400;700&family=Cormorant+Garamond:wght@500;700&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- PDF жасауға арналған кітапхана -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#" id="brand"><span aria-hidden="true">📖</span> Кітап жолы</a>
+
+      <div class="theme-switch" role="radiogroup" aria-label="Сайт дизайны">
+        <button type="button" role="radio" data-theme-choice="library"><span aria-hidden="true">📚</span> Заманауи кітапхана</button>
+        <button type="button" role="radio" data-theme-choice="magic"><span aria-hidden="true">🪄</span> Сиқырлы мектеп</button>
+        <button type="button" role="radio" data-theme-choice="galaxy"><span aria-hidden="true">🪐</span> Галактикалық әлем</button>
+      </div>
+
+      <div class="user-box" id="user-box" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Шығу</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Кіру беті -->
+    <section class="view" id="login-view" hidden>
+      <div class="card login-card">
+        <h1>Кітап оқу профиліңізді жүргізіңіз</h1>
+        <p class="muted">Оқыған кітаптарыңызды жазып, пікір қалдырып, оқу резюмеңізді PDF файл қылып жүктеп алыңыз.</p>
+
+        <form id="login-form" novalidate>
+          <label for="nickname">Никнейм</label>
+          <div class="inline-field">
+            <input type="text" id="nickname" autocomplete="off" maxlength="30" placeholder="Мысалы: aigerim_oqidy">
+            <button type="submit" class="btn btn-primary">Кіру</button>
+          </div>
+          <p class="field-hint">Құпия сөз қажет емес. Жаңа никнейм жазсаңыз, жаңа профиль ашылады.</p>
+          <p class="field-error" id="login-error" hidden></p>
+        </form>
+
+        <div id="profiles-block" hidden>
+          <h2 class="small-title">Осы браузердегі профильдер</h2>
+          <ul class="profile-chips" id="profile-chips"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Профиль беті -->
+    <section class="view" id="profile-view" hidden>
+      <div class="layout">
+        <aside class="card profile-card">
+          <div class="profile-banner" aria-hidden="true"></div>
+          <div class="avatar" id="avatar" aria-hidden="true"></div>
+          <h1 class="profile-name" id="profile-name"></h1>
+          <p class="muted small" id="profile-since"></p>
+
+          <div class="bio">
+            <p id="bio-text"></p>
+            <button type="button" class="link-btn" id="bio-edit-btn"></button>
+            <form id="bio-form" hidden>
+              <label for="bio-input" class="visually-hidden">Өзім туралы</label>
+              <textarea id="bio-input" rows="3" maxlength="200" placeholder="Қандай кітаптарды ұнатасыз?"></textarea>
+              <div class="row">
+                <button type="submit" class="btn btn-primary btn-sm">Сақтау</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="bio-cancel">Болдырмау</button>
+              </div>
+            </form>
+          </div>
+
+          <dl class="stats">
+            <div><dt>Кітап</dt><dd id="stat-books">0</dd></div>
+            <div><dt>Орташа баға</dt><dd id="stat-rating">—</dd></div>
+            <div><dt>Осы жылы</dt><dd id="stat-year">0</dd></div>
+          </dl>
+
+          <button type="button" class="btn btn-primary btn-block" id="pdf-btn">Резюмені PDF қылып жүктеу</button>
+          <p class="field-hint" id="pdf-hint"></p>
+        </aside>
+
+        <div class="main-col">
+          <section class="card">
+            <h2>Жаңа кітап қосу</h2>
+            <form id="book-form" class="book-form" novalidate>
+              <div class="field">
+                <label for="book-title">Кітаптың аты</label>
+                <input type="text" id="book-title" maxlength="120" placeholder="Мысалы: Абай жолы">
+              </div>
+              <div class="field">
+                <label for="book-author">Авторы</label>
+                <input type="text" id="book-author" maxlength="80" placeholder="Мысалы: Мұхтар Әуезов">
+              </div>
+              <div class="field">
+                <label for="book-finished">Бітірген күні</label>
+                <input type="date" id="book-finished">
+              </div>
+              <div class="field">
+                <span class="label" id="rating-label">Бағасы</span>
+                <div class="star-input" id="star-input" role="radiogroup" aria-labelledby="rating-label">
+                  <button type="button" role="radio" data-value="1" aria-label="1 жұлдыз">★</button>
+                  <button type="button" role="radio" data-value="2" aria-label="2 жұлдыз">★</button>
+                  <button type="button" role="radio" data-value="3" aria-label="3 жұлдыз">★</button>
+                  <button type="button" role="radio" data-value="4" aria-label="4 жұлдыз">★</button>
+                  <button type="button" role="radio" data-value="5" aria-label="5 жұлдыз">★</button>
+                </div>
+              </div>
+              <div class="field field-wide">
+                <label for="book-review">Қысқа пікір <span class="muted">(кемі 40 сөз)</span></label>
+                <textarea id="book-review" rows="5" placeholder="Кітап сізге несімен ұнады? Не үйрендіңіз?"></textarea>
+                <p class="word-counter" id="word-counter" aria-live="polite"></p>
+              </div>
+              <p class="field-error field-wide" id="book-error" role="alert" hidden></p>
+              <button type="submit" class="btn btn-primary field-wide">Кітапты қосу</button>
+            </form>
+          </section>
+
+          <section>
+            <h2 class="section-title">Бітірген кітаптарым</h2>
+            <p class="empty" id="empty-msg">Әзірге кітап жоқ. Жоғарыдағы формадан алғашқы кітабыңызды қосыңыз.</p>
+            <ul class="book-list" id="book-list"></ul>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
